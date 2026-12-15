@@ -1,0 +1,1826 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Inventario de Jaula</title>
+
+<style>
+
+.tabs{
+display:flex;
+flex-wrap:wrap;
+gap:5px;
+margin-bottom:20px;
+}
+
+.tab-btn{
+background:#e9ecef;
+color:#333;
+padding:12px 20px;
+border:none;
+border-radius:8px 8px 0 0;
+cursor:pointer;
+font-weight:600;
+}
+
+.tab-btn.active{
+background:#004a99;
+color:#fff;
+}
+
+.tab-content{
+display:none;
+}
+
+.tab-content.active{
+display:block;
+}
+.highlight{
+    background: #fff176;
+    color: #000;
+    font-weight: bold;
+    padding: 1px 2px;
+    border-radius: 3px;
+}
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family:Segoe UI,Arial,sans-serif;
+}
+
+body{
+    background:#f4f6f9;
+}
+
+.header{
+    background:#004a99;
+    color:white;
+    padding:20px;
+}
+
+.container{
+    padding:20px;
+}
+
+.kpis{
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
+    gap:15px;
+    margin-bottom:20px;
+}
+
+.card{
+    background:white;
+    padding:20px;
+    border-radius:10px;
+    box-shadow:0 2px 5px rgba(0,0,0,.15);
+}
+
+.card h3{
+    color:#666;
+    font-size:14px;
+}
+
+.card .value{
+    font-size:28px;
+    font-weight:bold;
+    color:#004a99;
+    margin-top:10px;
+}
+
+.panel{
+    background:white;
+    margin-top:20px;
+    padding:20px;
+    border-radius:10px;
+    box-shadow:0 2px 5px rgba(0,0,0,.15);
+}
+
+.panel h2{
+    margin-bottom:15px;
+}
+
+input,select{
+    padding:10px;
+    border:1px solid #ccc;
+    border-radius:5px;
+    margin:5px;
+}
+
+button{
+    background:#004a99;
+    color:white;
+    padding:10px 15px;
+    border:0;
+    border-radius:5px;
+    cursor:pointer;
+}
+
+button:hover{
+    opacity:.9;
+}
+
+.btn-delete{
+    background:#dc3545;
+}
+
+.btn-edit{
+    background:#f39c12;
+}
+
+.btn-entry{
+    background:#28a745;
+}
+
+.btn-exit{
+    background:#e74c3c;
+}
+
+table{
+    width:100%;
+    border-collapse:collapse;
+    margin-top:15px;
+}
+
+th{
+    background:#004a99;
+    color:white;
+}
+
+th,td{
+    border:1px solid #ddd;
+    padding:10px;
+    text-align:center;
+}
+
+.search{
+    width:350px;
+}
+
+.badge{
+    color:white;
+    padding:5px 10px;
+    border-radius:20px;
+}
+
+.red{
+    background:#dc3545;
+}
+
+.yellow{
+    background:#ffc107;
+    color:black;
+}
+
+.green{
+    background:#28a745;
+}
+.blue{
+ background:#3498db;
+}
+@media(max-width:768px){
+
+table{
+    display:block;
+    overflow-x:auto;
+}
+
+input,select{
+    width:100%;
+}
+
+}
+
+</style>
+</head>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<body>
+
+<div class="header">
+    <h1>Inventario de Muestras de Ingeniería</h1>
+</div>
+
+<div class="container">
+<div class="tabs">
+
+<button class="tab-btn active"
+onclick="mostrarTab('dashboard',this)">
+📊 Dashboard
+</button>
+<button class="tab-btn"
+onclick="mostrarTab('solicitudes',this)">
+📝 Solicitudes
+</button>
+<button class="tab-btn"
+onclick="mostrarTab('operaciones',this)">
+📦 Operaciones
+</button>
+
+<button class="tab-btn"
+onclick="mostrarTab('inventario',this)">
+📋 Inventario
+</button>
+
+<button class="tab-btn"
+onclick="mostrarTab('kardex',this)">
+📑 Kardex
+</button>
+
+</div>
+
+<!-- DASHBOARD -->
+<div id="dashboard"
+class="tab-content active">
+
+<div class="kpis">
+
+<div class="card">
+<h3>Total Materiales</h3>
+<div class="value" id="kpiArticulos">0</div>
+</div>
+
+<div class="card">
+<h3>Existencia Total</h3>
+<div class="value" id="kpiExistencia">0</div>
+</div>
+
+<div class="card">
+<h3>Entradas</h3>
+<div class="value" id="kpiEntradas">0</div>
+</div>
+
+<div class="card">
+<h3>Salidas</h3>
+<div class="value" id="kpiSalidas">0</div>
+</div>
+
+<div class="card">
+<h3>Materiales Críticos</h3>
+<div class="value" id="kpiCriticos">0</div>
+</div>
+
+</div>
+
+</div>
+<!-- SOLICITUDES -->
+<div id="solicitudes" class="tab-content">
+
+<div class="panel">
+
+<h2>Solicitud de Movimiento</h2>
+
+<input
+id="solicitante"
+placeholder="Solicitante">
+
+<select id="materialSolicitud">
+</select>
+
+<select id="tipoSolicitud">
+<option value="Entrada">
+Entrada
+</option>
+<option value="Salida">
+Salida
+</option>
+</select>
+
+<input
+id="cantidadSolicitud"
+type="number"
+placeholder="Cantidad">
+
+<input
+id="comentarioSolicitud"
+placeholder="Motivo o Comentario">
+
+<button onclick="registrarSolicitud()">
+📨 Generar Solicitud
+</button>
+
+</div>
+
+<div class="panel">
+
+<h2>Solicitudes Registradas</h2>
+
+<table>
+
+<thead>
+<tr>
+<th>Fecha</th>
+<th>Solicitante</th>
+<th>Artículo</th>
+<th>Tipo</th>
+<th>Cantidad</th>
+<th>Comentario</th>
+<th>Status</th>
+<th>Acciones</th>
+</tr>
+</thead>
+
+<tbody id="tablaSolicitudes"></tbody>
+
+</table>
+
+</div>
+
+</div>
+<!-- OPERACIONES -->
+<div id="operaciones" class="tab-content">
+
+<div class="panel">
+
+<h2>Alta de Material</h2>
+
+<input id="parte"
+placeholder="Número de Parte">
+
+<input id="descripcion"
+placeholder="Descripción">
+
+<input id="ubicacion"
+placeholder="Ubicación">
+
+<input id="stockInicial"
+type="number"
+placeholder="Stock Inicial">
+
+<input id="stockMinimo"
+type="number"
+placeholder="Stock Mínimo">
+
+<button id="btnGuardar"
+onclick="guardarMaterial()">
+Agregar Material
+</button>
+
+</div>
+
+<div class="panel">
+
+<h2>Entradas y Salidas</h2>
+
+<select id="materialMovimiento"></select>
+
+<select id="tipoMovimiento">
+
+<option value="Entrada">
+➕ Entrada
+</option>
+
+<option value="Salida">
+➖ Salida
+</option>
+
+</select>
+
+<input
+id="cantidadMovimiento"
+type="number"
+placeholder="Cantidad">
+
+<input
+id="comentarioMovimiento"
+placeholder="Comentario">
+
+<button
+class="btn-entry"
+onclick="registrarMovimiento()">
+Registrar Movimiento
+</button>
+
+</div>
+
+</div>
+
+<!-- INVENTARIO -->
+<div id="inventario"
+class="tab-content">
+
+<div class="panel">
+
+<h2>Inventario</h2>
+
+
+<div class="panel">
+
+<h2>Inventario</h2>
+
+<input
+
+class="search"
+id="buscar"
+placeholder="Buscar por Artículo, Parte, Descripción o Ubicación..."
+onkeyup="filtrarTablaAvanzada()">
+<label>
+<input type="file"
+       id="archivoExcel"
+       accept=".xlsx,.xls,.csv"
+       style="display:none"
+       onchange="importarInventario(event)">
+
+<button onclick="document.getElementById('archivoExcel').click()">
+📥 Importar Excel
+</button>
+Resultados:
+
+<span id="contadorResultados">
+0
+</span>
+
+</label>
+<select id="filtroEstado" onchange="filtrarTablaAvanzada()">
+    <option value="">Todos los Estados</option>
+    <option value="COMPLETO">Completo</option>
+    <option value="FALTAN PIEZAS">Faltan Piezas</option>
+    <option value="VACIO">Vacío</option>
+    <option value="EXCEDENTE">Excedente</option>
+</select>
+<button onclick="limpiarFiltros()">
+🧹 Limpiar Filtros
+</button>
+<button onclick="exportarInventarioExcel()">
+📊 Exportar Inventario a Excel
+</button>
+<table>
+
+<thead>
+<tr>
+<th>Artículo</th>
+<th>Parte</th>
+<th>Descripción</th>
+<th>Ubicación</th>
+<th>Existencia</th>
+<th>Mínimo</th>
+<th>Estado</th>
+<th>Acciones</th>
+</tr>
+</thead>
+
+<tbody id="tablaInventario"></tbody>
+
+</table>
+
+</div>
+
+</div>
+
+</div>
+
+<!-- KARDEX -->
+<div id="kardex"
+class="tab-content">
+
+<div class="panel">
+
+<h2>Kardex de Movimientos</h2>
+<div class="panel">
+
+<h2>Kardex de Movimientos</h2>
+
+<button
+class="btn-delete"
+onclick="eliminarTodoMovimientos()">
+🗑 Eliminar Todo el Kardex
+</button>
+<table>
+
+<thead>
+<tr>
+<th>Fecha</th>
+<th>Artículo</th>
+<th>Tipo</th>
+<th>Cantidad</th>
+<th>Antes</th>
+<th>Después</th>
+<th>Comentario</th>
+<th>Acciones</th>
+</tr>
+</thead>
+
+<tbody id="tablaMovimientos"></tbody>
+
+</table>
+
+</div>
+
+</div>
+
+</div>
+
+</div>
+
+</div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<script>
+
+function limpiarResaltados(){
+
+    document
+        .querySelectorAll(
+            '#tablaInventario td'
+        )
+        .forEach(td => {
+
+            if(td.dataset.original){
+
+                td.innerHTML =
+                td.dataset.original;
+
+            }
+
+        });
+
+}
+function resaltarTexto(
+    texto,
+    busqueda
+){
+
+    if(!busqueda){
+
+        return texto;
+
+    }
+
+    let regex =
+    new RegExp(
+        `(${busqueda})`,
+        'gi'
+    );
+
+    return texto.replace(
+
+        regex,
+
+        '<span class="highlight">$1</span>'
+
+    );
+
+}
+let inventario =
+JSON.parse(localStorage.getItem("inventario")) || [];
+
+let movimientos =
+JSON.parse(localStorage.getItem("movimientos")) || [];
+let solicitudes =
+JSON.parse(localStorage.getItem("solicitudes")) || [];
+let editando = -1;
+
+function guardarDatos(){
+
+localStorage.setItem(
+"inventario",
+JSON.stringify(inventario)
+);
+
+localStorage.setItem(
+"movimientos",
+JSON.stringify(movimientos)
+);
+
+}
+
+function generarArticulo(){
+
+let numero =
+inventario.length + 1;
+
+return "ART-" +
+numero.toString().padStart(5,"0");
+
+}
+
+function guardarMaterial(){
+
+let parte =
+document.getElementById('parte').value;
+
+let descripcion =
+document.getElementById('descripcion').value;
+
+let ubicacion =
+document.getElementById('ubicacion').value;
+
+let stockInicial =
+Number(
+document.getElementById('stockInicial').value
+);
+
+let stockMinimo =
+Number(
+document.getElementById('stockMinimo').value
+);
+
+if(!parte || !descripcion){
+alert("Complete la información");
+return;
+}
+
+if(editando === -1){
+
+inventario.push({
+
+articulo: generarArticulo(),
+
+parte,
+
+descripcion,
+
+ubicacion,
+
+existencia: stockInicial,
+
+stockMinimo
+
+});
+
+}else{
+
+inventario[editando].parte = parte;
+inventario[editando].descripcion = descripcion;
+inventario[editando].ubicacion = ubicacion;
+inventario[editando].stockMinimo = stockMinimo;
+
+editando = -1;
+
+document.getElementById(
+'btnGuardar'
+).innerText =
+"Agregar Material";
+
+}
+
+guardarDatos();
+
+limpiarFormulario();
+
+actualizarTodo();
+
+}
+function limpiarFiltros(){
+
+    document.getElementById(
+        'buscar'
+    ).value = '';
+
+    document.getElementById(
+        'filtroEstado'
+    ).value = '';
+
+    let filas =
+    document.querySelectorAll(
+        '#tablaInventario tr'
+    );
+
+    filas.forEach(fila => {
+
+        fila.style.display = '';
+
+    });
+
+    document.getElementById(
+        'contadorResultados'
+    ).innerText =
+    inventario.length;
+
+}
+function filtrarTablaAvanzada(){
+limpiarResaltados();
+    let textoBusqueda =
+    document.getElementById('buscar')
+    .value
+    .toLowerCase();
+
+    let estadoFiltro =
+    document.getElementById('filtroEstado')
+    .value;
+
+    let filas =
+    document.querySelectorAll(
+        '#tablaInventario tr'
+    );
+
+    filas.forEach(fila=>{
+
+        let celdas =
+        fila.querySelectorAll('td');
+
+        if(celdas.length === 0)
+        return;
+
+        let articulo =
+        celdas[0].textContent
+        .toLowerCase();
+
+        let parte =
+        celdas[1].textContent
+        .toLowerCase();
+
+        let descripcion =
+        celdas[2].textContent
+        .toLowerCase();
+
+        let ubicacion =
+        celdas[3].textContent
+        .toLowerCase();
+
+        let estado =
+        celdas[6].textContent
+        .toUpperCase();
+
+        let coincideTexto =
+
+        articulo.includes(textoBusqueda)
+
+        ||
+
+        parte.includes(textoBusqueda)
+
+        ||
+
+        descripcion.includes(textoBusqueda)
+
+        ||
+
+        ubicacion.includes(textoBusqueda);
+
+        let coincideEstado =
+
+        estadoFiltro === ""
+
+        ||
+
+        estado.includes(
+            estadoFiltro
+
+        );
+
+        fila.style.display =
+
+        coincideTexto &&
+        coincideEstado
+
+        ? ''
+
+        : 'none';
+
+    });
+let visibles = 0;
+
+filas.forEach(fila => {
+
+    if(
+        fila.style.display !==
+        'none'
+    ){
+        visibles++;
+    }
+
+});
+
+document.getElementById(
+    'contadorResultados'
+).innerText = visibles;
+}
+
+function editarMaterial(index){
+
+let item =
+inventario[index];
+
+document.getElementById('parte').value =
+item.parte;
+
+document.getElementById('descripcion').value =
+item.descripcion;
+
+document.getElementById('ubicacion').value =
+item.ubicacion;
+
+document.getElementById('stockMinimo').value =
+item.stockMinimo;
+
+editando = index;
+
+document.getElementById(
+'btnGuardar'
+).innerText =
+"Actualizar";
+
+}
+function exportarInventarioExcel(){
+
+    let csv = [];
+
+    csv.push([
+        "Articulo",
+        "Numero Parte",
+        "Descripcion",
+        "Ubicacion",
+        "Existencia",
+        "Stock Minimo",
+        "Estado"
+    ].join(","));
+
+    inventario.forEach(item => {
+
+      let estado = '';
+
+if(item.existencia === 0){
+    estado = 'VACIO';
+}
+else if(item.existencia < item.stockMinimo){
+    estado = 'FALTAN PIEZAS';
+}
+else if(item.existencia === item.stockMinimo){
+    estado = 'COMPLETO';
+}
+else{
+    estado = 'EXCEDENTE';
+}
+
+        csv.push([
+
+            `"${item.articulo}"`,
+            `"${item.parte}"`,
+            `"${item.descripcion}"`,
+            `"${item.ubicacion}"`,
+            item.existencia,
+            item.stockMinimo,
+            `"${estado}"`
+
+        ].join(","));
+
+    });
+
+    let contenido =
+    "\uFEFF" + csv.join("\n");
+
+    let blob = new Blob(
+
+        [contenido],
+
+        {
+            type:
+            "text/csv;charset=utf-8;"
+        }
+
+    );
+
+    let link =
+    document.createElement("a");
+
+    let url =
+    URL.createObjectURL(blob);
+
+    link.href = url;
+
+    let fecha =
+    new Date()
+    .toISOString()
+    .slice(0,10);
+
+    link.download =
+    `Inventario_${fecha}.csv`;
+
+    document.body.appendChild(link);
+
+    link.click();
+
+    document.body.removeChild(link);
+
+}
+
+function importarInventario(event){
+
+    const archivo = event.target.files[0];
+
+    if(!archivo){
+        return;
+    }
+
+    const reader = new FileReader();
+
+    reader.onload = function(e){
+
+        const data = new Uint8Array(e.target.result);
+
+        const workbook = XLSX.read(data,{
+            type:'array'
+        });
+
+        const hoja =
+            workbook.Sheets[
+                workbook.SheetNames[0]
+            ];
+
+        const filas =
+            XLSX.utils.sheet_to_json(
+                hoja,
+                {defval:''}
+            );
+
+        let importados = 0;
+
+        filas.forEach(fila=>{
+
+            const parte =
+                fila["Numero Parte"] ||
+                fila["Parte"] ||
+                '';
+
+            const descripcion =
+                fila["Descripcion"] ||
+                '';
+
+            const ubicacion =
+                fila["Ubicacion"] ||
+                '';
+
+            const existencia =
+                Number(
+                    fila["Existencia"] || 0
+                );
+
+            const stockMinimo =
+                Number(
+                    fila["Stock Minimo"] || 0
+                );
+
+            if(
+                parte &&
+                descripcion
+            ){
+
+                inventario.push({
+
+                    articulo:
+                        generarArticulo(),
+
+                    parte:
+                        parte,
+
+                    descripcion:
+                        descripcion,
+
+                    ubicacion:
+                        ubicacion,
+
+                    existencia:
+                        existencia,
+
+                    stockMinimo:
+                        stockMinimo
+
+                });
+
+                importados++;
+
+            }
+
+        });
+
+        guardarDatos();
+        actualizarTodo();
+
+        alert(
+            importados +
+            " materiales importados correctamente"
+        );
+
+    };
+
+    reader.readAsArrayBuffer(
+        archivo
+    );
+
+}
+function eliminarMaterial(index){
+
+if(!confirm(
+"¿Eliminar material?"
+)) return;
+
+inventario.splice(index,1);
+
+guardarDatos();
+
+actualizarTodo();
+
+}
+
+function registrarMovimiento(){
+
+let idx =
+document.getElementById(
+'materialMovimiento'
+).value;
+
+let tipo =
+document.getElementById(
+'tipoMovimiento'
+).value;
+
+let cantidad =
+Number(
+document.getElementById(
+'cantidadMovimiento'
+).value
+);
+
+let comentario =
+document.getElementById(
+'comentarioMovimiento'
+).value;
+
+if(cantidad <= 0){
+
+alert("Cantidad inválida");
+return;
+
+}
+
+let material =
+inventario[idx];
+
+let antes =
+material.existencia;
+
+if(tipo === "Entrada"){
+
+material.existencia += cantidad;
+
+}else{
+
+if(cantidad > material.existencia){
+
+alert(
+"Inventario insuficiente"
+);
+
+return;
+
+}
+
+material.existencia -= cantidad;
+
+}
+
+let despues =
+material.existencia;
+
+movimientos.unshift({
+
+fecha:new Date()
+.toLocaleString(),
+
+articulo:
+material.articulo,
+
+tipo,
+
+cantidad,
+
+antes,
+
+despues,
+
+comentario
+
+});
+
+guardarDatos();
+
+actualizarTodo();
+
+document.getElementById(
+'cantidadMovimiento'
+).value='';
+
+document.getElementById(
+'comentarioMovimiento'
+).value='';
+
+}
+
+function actualizarTabla(){
+
+let tabla =
+document.getElementById(
+'tablaInventario'
+);
+
+tabla.innerHTML='';
+
+inventario.forEach((item,index)=>{
+
+let estado='';
+let clase='';
+
+if(item.existencia === 0){
+    estado = 'VACIO';
+    clase = 'red';
+}
+else if(item.existencia < item.stockMinimo){
+    estado = 'FALTAN PIEZAS';
+    clase = 'yellow';
+}
+else if(item.existencia === item.stockMinimo){
+    estado = 'COMPLETO';
+    clase = 'green';
+}
+else{
+    estado = 'EXCEDENTE';
+        clase = 'blue';
+}
+
+tabla.innerHTML += `
+
+<tr>
+
+<td>${item.articulo}</td>
+<td>${item.parte}</td>
+<td>${item.descripcion}</td>
+<td>${item.ubicacion}</td>
+
+<td>${item.existencia}</td>
+
+<td>${item.stockMinimo}</td>
+
+<td>
+<span class="badge ${clase}">
+${estado}
+</span>
+</td>
+
+<td>
+
+<button
+class="btn-edit"
+onclick="editarMaterial(${index})">
+Editar
+</button>
+
+<button
+class="btn-delete"
+onclick="eliminarMaterial(${index})">
+Eliminar
+</button>
+
+</td>
+
+</tr>
+
+`;
+
+});
+
+}
+
+function actualizarMovimientos(){
+
+    let tabla =
+    document.getElementById('tablaMovimientos');
+
+    tabla.innerHTML='';
+
+    movimientos.forEach(m=>{
+
+        tabla.innerHTML += `
+
+        <tr>
+
+            <td>${m.fecha}</td>
+            <td>${m.articulo}</td>
+            <td>${m.tipo}</td>
+            <td>${m.cantidad}</td>
+            <td>${m.antes}</td>
+            <td>${m.despues}</td>
+            <td>${m.comentario}</td>
+
+            <td>
+
+                <button
+                class="btn-delete"
+                onclick="eliminarMovimiento(${m.id})">
+
+                Eliminar
+
+                </button>
+
+            </td>
+
+        </tr>
+
+        `;
+
+    });
+
+}
+function eliminarMovimiento(id){
+
+    if(!confirm(
+        "¿Eliminar movimiento y restaurar inventario?"
+    )){
+        return;
+    }
+
+    let indice =
+    movimientos.findIndex(
+        x => x.id === id
+    );
+
+    if(indice === -1){
+        return;
+    }
+
+    let movimiento =
+    movimientos[indice];
+
+    let material =
+    inventario.find(
+        x => x.articulo === movimiento.articulo
+    );
+
+    if(material){
+
+        if(movimiento.tipo === 'Entrada'){
+
+            if(material.existencia < movimiento.cantidad){
+
+                alert(
+                'No es posible revertir la entrada.'
+                );
+
+                return;
+            }
+
+            material.existencia -=
+            movimiento.cantidad;
+
+        }else{
+
+            material.existencia +=
+            movimiento.cantidad;
+
+        }
+
+    }
+
+    movimientos.splice(indice,1);
+
+    guardarDatos();
+
+    actualizarTodo();
+
+}
+function actualizarCombos(){
+
+let combo =
+document.getElementById(
+'materialMovimiento'
+);
+
+combo.innerHTML='';
+function registrarSolicitud(){
+
+ let solicitante =
+ document.getElementById(
+ 'solicitante'
+ ).value;
+
+ let idx =
+ document.getElementById(
+ 'materialSolicitud'
+ ).value;
+
+ let tipo =
+ document.getElementById(
+ 'tipoSolicitud'
+ ).value;
+
+ let cantidad =
+ Number(
+ document.getElementById(
+ 'cantidadSolicitud'
+ ).value
+ );
+
+ let comentario =
+ document.getElementById(
+ 'comentarioSolicitud'
+ ).value;
+
+ if(
+ !solicitante ||
+ cantidad <= 0
+ ){
+  alert(
+  "Complete la información"
+  );
+  return;
+ }
+
+ solicitudes.unshift({
+
+  id: Date.now(),
+
+  fecha:
+  new Date()
+  .toLocaleString(),
+
+  solicitante,
+
+  articulo:
+  inventario[idx].articulo,
+
+  tipo,
+
+  cantidad,
+
+  comentario,
+
+  estatus:
+  "Pendiente"
+
+ });
+
+ guardarDatos();
+
+ actualizarSolicitudes();
+
+ document.getElementById(
+ 'solicitante'
+ ).value='';
+
+ document.getElementById(
+ 'cantidadSolicitud'
+ ).value='';
+
+ document.getElementById(
+ 'comentarioSolicitud'
+ ).value='';
+
+ alert(
+ 'Solicitud registrada'
+ );
+
+}
+inventario.forEach((item,index)=>{
+
+combo.innerHTML +=
+`<option value="${index}">
+${item.articulo} -
+${item.parte}
+</option>`;
+let comboSolicitud =
+document.getElementById(
+'materialSolicitud'
+);
+
+if(comboSolicitud){
+
+ comboSolicitud.innerHTML='';
+
+ inventario.forEach((item,index)=>{
+
+  comboSolicitud.innerHTML += `
+  <option value="${index}">
+  ${item.articulo} - ${item.parte}
+  </option>
+  `;
+
+ });
+
+}
+});
+
+}
+function registrarSolicitud(){
+
+ let solicitante =
+ document.getElementById(
+ 'solicitante'
+ ).value;
+
+ let idx =
+ document.getElementById(
+ 'materialSolicitud'
+ ).value;
+
+ let tipo =
+ document.getElementById(
+ 'tipoSolicitud'
+ ).value;
+
+ let cantidad =
+ Number(
+ document.getElementById(
+ 'cantidadSolicitud'
+ ).value
+ );
+
+ let comentario =
+ document.getElementById(
+ 'comentarioSolicitud'
+ ).value;
+
+ if(
+ !solicitante ||
+ cantidad <= 0
+ ){
+  alert(
+  "Complete la información"
+  );
+  return;
+ }
+
+ solicitudes.unshift({
+
+  id: Date.now(),
+
+  fecha:
+  new Date()
+  .toLocaleString(),
+
+  solicitante,
+
+  articulo:
+  inventario[idx].articulo,
+
+  tipo,
+
+  cantidad,
+
+  comentario,
+
+  estatus:
+  "Pendiente"
+
+ });
+function actualizarSolicitudes(){
+
+ let tabla =
+ document.getElementById(
+ 'tablaSolicitudes'
+ );
+
+ if(!tabla) return;
+
+ tabla.innerHTML = '';
+
+ solicitudes.forEach(s=>{
+
+ tabla.innerHTML += `
+
+ <tr>
+
+ <td>${s.fecha}</td>
+
+ <td>${s.solicitante}</td>
+
+ <td>${s.articulo}</td>
+
+ <td>${s.tipo}</td>
+
+ <td>${s.cantidad}</td>
+
+ <td>${s.comentario}</td>
+
+ <td>
+ <span class="badge blue">
+ ${s.estatus}
+ </span>
+ </td>
+
+ <td>
+
+ <button
+ class="btn-entry"
+ onclick="aprobarSolicitud(${s.id})">
+ Aprobar
+ </button>
+
+ <button
+ class="btn-delete"
+ onclick="rechazarSolicitud(${s.id})">
+ Rechazar
+ </button>
+
+ </td>
+
+ </tr>
+
+ `;
+ });
+
+}
+function aprobarSolicitud(id){
+
+ let solicitud =
+ solicitudes.find(
+ x=>x.id===id
+ );
+
+ if(!solicitud) return;
+
+ let material =
+ inventario.find(
+ x=>x.articulo===solicitud.articulo
+ );
+
+ if(!material) return;
+
+ let antes =
+ material.existencia;
+
+ if(
+ solicitud.tipo === 'Entrada'
+ ){
+
+  material.existencia +=
+  solicitud.cantidad;
+
+ }else{
+
+  if(
+  material.existencia <
+  solicitud.cantidad
+  ){
+   alert(
+   'Inventario insuficiente'
+   );
+   return;
+  }
+
+  material.existencia -=
+  solicitud.cantidad;
+
+ }
+
+ let despues =
+ material.existencia;
+
+ movimientos.unshift({
+
+  id:Date.now(),
+
+  fecha:
+  new Date()
+  .toLocaleString(),
+
+  articulo:
+  material.articulo,
+
+  tipo:
+  solicitud.tipo,
+
+  cantidad:
+  solicitud.cantidad,
+
+  antes,
+
+  despues,
+
+  comentario:
+  solicitud.comentario
+
+ });
+
+ solicitudes =
+ solicitudes.filter(
+ x=>x.id!==id
+ );
+
+ guardarDatos();
+ actualizarTodo();
+ actualizarSolicitudes();
+
+}
+ guardarDatos();
+
+ actualizarSolicitudes();
+
+ document.getElementById(
+ 'solicitante'
+ ).value='';
+
+ document.getElementById(
+ 'cantidadSolicitud'
+ ).value='';
+
+ document.getElementById(
+ 'comentarioSolicitud'
+ ).value='';
+
+ alert(
+ 'Solicitud registrada'
+ );
+
+}
+function rechazarSolicitud(id){
+
+ if(
+ !confirm(
+ '¿Rechazar solicitud?'
+ )
+ ){
+  return;
+ }
+
+ solicitudes =
+ solicitudes.filter(
+ x=>x.id!==id
+ );
+
+ guardarDatos();
+ actualizarSolicitudes();
+
+}
+function actualizarKPIs(){
+
+document.getElementById(
+'kpiArticulos'
+).innerText =
+inventario.length;
+
+let existencia =
+inventario.reduce(
+(a,b)=>a+b.existencia,0
+);
+
+document.getElementById(
+'kpiExistencia'
+).innerText =
+existencia;
+
+let entradas =
+movimientos
+.filter(x=>x.tipo==="Entrada")
+.reduce(
+(a,b)=>a+b.cantidad,0
+);
+
+document.getElementById(
+'kpiEntradas'
+).innerText =
+entradas;
+
+let salidas =
+movimientos
+.filter(x=>x.tipo==="Salida")
+.reduce(
+(a,b)=>a+b.cantidad,0
+);
+
+document.getElementById(
+'kpiSalidas'
+).innerText =
+salidas;
+
+let criticos =
+inventario.filter(
+    x => x.existencia < x.stockMinimo
+).length;
+
+document.getElementById(
+'kpiCriticos'
+).innerText =
+criticos;
+
+}
+
+function filtrarTabla(){
+
+let filtro =
+document.getElementById(
+'buscar'
+).value.toLowerCase();
+
+let filas =
+document.querySelectorAll(
+'#tablaInventario tr'
+);
+
+filas.forEach(fila=>{
+
+let texto =
+fila.textContent.toLowerCase();
+
+fila.style.display =
+texto.includes(filtro)
+? ""
+: "none";
+
+});
+
+}
+
+function limpiarFormulario(){
+
+document.getElementById(
+'parte'
+).value='';
+
+document.getElementById(
+'descripcion'
+).value='';
+
+document.getElementById(
+'ubicacion'
+).value='';
+
+document.getElementById(
+'stockInicial'
+).value='';
+
+document.getElementById(
+'stockMinimo'
+).value='';
+
+}
+function eliminarTodoMovimientos(){
+
+    if(
+        !confirm(
+            "¿Desea eliminar todos los movimientos del kardex?"
+        )
+    ){
+        return;
+    }
+
+    if(
+        !confirm(
+            "Esta acción eliminará permanentemente todos los registros. ¿Continuar?"
+        )
+    ){
+        return;
+    }
+
+    movimientos = [];
+
+    guardarDatos();
+
+    actualizarMovimientos();
+    actualizarKPIs();
+
+    alert(
+        "Todos los movimientos han sido eliminados."
+    );
+
+}
+function actualizarTodo(){
+
+actualizarTabla();
+actualizarMovimientos();
+
+actualizarCombos();
+actualizarKPIs();
+
+}
+function mostrarTab(tabId, boton){
+
+document
+.querySelectorAll('.tab-content')
+.forEach(tab=>{
+tab.classList.remove('active');
+});
+
+document
+.querySelectorAll('.tab-btn')
+.forEach(btn=>{
+btn.classList.remove('active');
+});
+
+document
+.getElementById(tabId)
+.classList.add('active');
+
+boton.classList.add('active');
+
+}
+actualizarTodo();
+
+</script>
+
+</body>
+</html>
